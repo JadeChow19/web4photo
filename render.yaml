@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: meeting-photo-share
+    runtime: python
+    plan: starter
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 server.py
+    healthCheckPath: /
+    envVars:
+      - key: UPLOAD_DIR
+        value: /var/data/meeting-photos
+    disk:
+      name: meeting-photos
+      mountPath: /var/data/meeting-photos
+      sizeGB: 10

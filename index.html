@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>会议照片上传与下载</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: rgba(255, 252, 247, 0.88);
+      --panel-strong: #fffaf2;
+      --text: #1f1a14;
+      --muted: #65594d;
+      --line: rgba(78, 53, 28, 0.14);
+      --brand: #b9572f;
+      --brand-dark: #8b3f1f;
+      --accent: #2f6f66;
+      --shadow: 0 18px 50px rgba(80, 50, 20, 0.12);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(185, 87, 47, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(47, 111, 102, 0.14), transparent 30%),
+        linear-gradient(145deg, #f8f2ea 0%, #efe5d8 46%, #f5f0e7 100%);
+      padding: 32px 18px 56px;
+    }
+
+    .shell {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .panel {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-main {
+      padding: 28px;
+    }
+
+    .hero-side {
+      padding: 22px;
+      display: grid;
+      align-content: space-between;
+      gap: 18px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 48rem;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    .mini-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--line);
+      color: var(--brand-dark);
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+    }
+
+    .stat-title {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .tip-box {
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(47, 111, 102, 0.08), rgba(47, 111, 102, 0.03));
+      border: 1px solid rgba(47, 111, 102, 0.18);
+      color: #224943;
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .uploader,
+    .gallery {
+      padding: 22px;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 1.3rem;
+    }
+
+    .section-desc {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 0.96rem;
+    }
+
+    .drop-zone {
+      position: relative;
+      padding: 26px 18px;
+      border: 2px dashed rgba(185, 87, 47, 0.35);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(255, 248, 242, 0.95), rgba(255, 255, 255, 0.78));
+      text-align: center;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .drop-zone.dragover {
+      transform: translateY(-2px);
+      border-color: var(--brand);
+      background: linear-gradient(180deg, rgba(255, 242, 232, 1), rgba(255, 255, 255, 0.95));
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .drop-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      background: rgba(185, 87, 47, 0.1);
+      color: var(--brand);
+      font-size: 1.7rem;
+      font-weight: 700;
+    }
+
+    .drop-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .drop-subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: transform 140ms ease, opacity 140ms ease, background 140ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .primary {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .secondary {
+      background: rgba(47, 111, 102, 0.1);
+      color: var(--accent);
+      border: 1px solid rgba(47, 111, 102, 0.14);
+    }
+
+    .status {
+      min-height: 24px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .file-list {
+      list-style: none;
+      padding: 0;
+      margin: 18px 0 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--line);
+    }
+
+    .file-name {
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .file-meta {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+
+    .gallery-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .photo-card {
+      overflow: hidden;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      box-shadow: 0 12px 30px rgba(70, 42, 16, 0.08);
+      animation: fadeUp 320ms ease;
+    }
+
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      background: #e8ddd0;
+    }
+
+    .photo-body {
+      padding: 14px;
+    }
+
+    .photo-name {
+      font-weight: 700;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .photo-meta {
+      margin: 8px 0 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .photo-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .link-view {
+      color: var(--accent);
+      background: rgba(47, 111, 102, 0.1);
+    }
+
+    .link-download {
+      color: #fff;
+      background: var(--brand);
+    }
+
+    .empty {
+      padding: 34px 18px;
+      border-radius: 24px;
+      border: 1px dashed rgba(78, 53, 28, 0.2);
+      text-align: center;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .hero,
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-main,
+      .hero-side,
+      .uploader,
+      .gallery {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-main panel">
+        <div class="mini-label">会议资料中心</div>
+        <h1>会议照片上传与下载页面</h1>
+        <p class="lead">
+          现场工作人员可将当天会议照片上传到本页，专家与参会人员可直接在线查看并下载原图。
+          页面适合在会务电脑或局域网服务器中运行，便于当天资料集中管理。
+        </p>
+      </div>
+      <aside class="hero-side panel">
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-title">当前照片数量</div>
+            <div class="stat-value" id="photoCount">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">最近刷新时间</div>
+            <div class="stat-value" id="refreshTime">--:--</div>
+          </div>
+        </div>
+        <div class="tip-box">
+          建议把本页部署在会议现场电脑或服务器中，再把页面链接发给专家。
+          专家打开链接后即可查看和下载照片。
+        </div>
+      </aside>
+    </section>
+
+    <section class="grid">
+      <div class="uploader panel">
+        <h2 class="section-title">上传照片</h2>
+        <p class="section-desc">支持一次选择多张 JPG、PNG、WEBP、GIF 照片，也支持把文件直接拖到下方区域。</p>
+
+        <div class="drop-zone" id="dropZone">
+          <input id="photoInput" type="file" accept="image/*" multiple>
+          <div class="drop-icon">+</div>
+          <div class="drop-title">点击选择照片，或拖拽到这里</div>
+          <div class="drop-subtitle">上传后会自动出现在右侧列表，供专家查看与下载。</div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="uploadBtn">开始上传</button>
+          <button class="secondary" id="refreshBtn">刷新照片列表</button>
+        </div>
+
+        <div class="status" id="statusText">请选择需要上传的会议照片。</div>
+        <ul class="file-list" id="selectedFiles"></ul>
+      </div>
+
+      <div class="gallery panel">
+        <div class="gallery-head">
+          <div>
+            <h2 class="section-title">已上传照片</h2>
+            <p class="section-desc">点击“查看”可打开原图，点击“下载”可将照片保存到本地。</p>
+          </div>
+        </div>
+        <div class="photo-grid" id="photoGrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const photoInput = document.getElementById("photoInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const selectedFiles = document.getElementById("selectedFiles");
+    const statusText = document.getElementById("statusText");
+    const photoGrid = document.getElementById("photoGrid");
+    const photoCount = document.getElementById("photoCount");
+    const refreshTime = document.getElementById("refreshTime");
+    const dropZone = document.getElementById("dropZone");
+
+    let currentFiles = [];
+
+    function formatSize(bytes) {
+      if (bytes < 1024) {
+        return `${bytes} B`;
+      }
+      if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+      }
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function formatTime(isoText) {
+      const date = new Date(isoText);
+      return date.toLocaleString("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function renderSelectedFiles(files) {
+      selectedFiles.innerHTML = "";
+
+      if (!files.length) {
+        return;
+      }
+
+      files.forEach((file) => {
+        const item = document.createElement("li");
+        item.className = "file-item";
+        item.innerHTML = `
+          <div>
+            <div class="file-name">${file.name}</div>
+            <div class="file-meta">${formatSize(file.size)}</div>
+          </div>
+        `;
+        selectedFiles.appendChild(item);
+      });
+    }
+
+    function updateStatus(text, isError = false) {
+      statusText.textContent = text;
+      statusText.style.color = isError ? "#b13434" : "var(--muted)";
+    }
+
+    function syncCurrentFiles(files) {
+      currentFiles = Array.from(files);
+      renderSelectedFiles(currentFiles);
+      if (currentFiles.length) {
+        updateStatus(`已选择 ${currentFiles.length} 张照片，点击“开始上传”即可提交。`);
+      } else {
+        updateStatus("请选择需要上传的会议照片。");
+      }
+    }
+
+    async function fetchPhotos() {
+      photoGrid.innerHTML = `<div class="empty">正在加载照片列表...</div>`;
+
+      try {
+        const response = await fetch("/api/photos");
+        if (!response.ok) {
+          throw new Error("照片列表加载失败");
+        }
+
+        const photos = await response.json();
+        photoCount.textContent = String(photos.length);
+        refreshTime.textContent = new Date().toLocaleTimeString("zh-CN", {
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+        if (!photos.length) {
+          photoGrid.innerHTML = `<div class="empty">当前还没有上传照片，先从左侧上传当天会议图片吧。</div>`;
+          return;
+        }
+
+        photoGrid.innerHTML = "";
+        photos.forEach((photo) => {
+          const card = document.createElement("article");
+          card.className = "photo-card";
+          card.innerHTML = `
+            <img src="${photo.view_url}" alt="${photo.display_name}">
+            <div class="photo-body">
+              <div class="photo-name">${photo.display_name}</div>
+              <div class="photo-meta">
+                上传时间：${formatTime(photo.modified_at)}<br>
+                文件大小：${formatSize(photo.size)}
+              </div>
+              <div class="photo-actions">
+                <a class="link-btn link-view" href="${photo.view_url}" target="_blank" rel="noreferrer">查看</a>
+                <a class="link-btn link-download" href="${photo.download_url}">下载</a>
+              </div>
+            </div>
+          `;
+          photoGrid.appendChild(card);
+        });
+      } catch (error) {
+        photoGrid.innerHTML = `<div class="empty">加载失败，请确认服务已正常启动。</div>`;
+      }
+    }
+
+    async function uploadPhotos() {
+      if (!currentFiles.length) {
+        updateStatus("还没有选择照片。", true);
+        return;
+      }
+
+      const formData = new FormData();
+      currentFiles.forEach((file) => formData.append("photos", file));
+
+      uploadBtn.disabled = true;
+      updateStatus("照片上传中，请稍候...");
+
+      try {
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({ message: "上传失败" }));
+          throw new Error(error.message || "上传失败");
+        }
+
+        const result = await response.json();
+        updateStatus(result.message || "上传成功。");
+        photoInput.value = "";
+        syncCurrentFiles([]);
+        await fetchPhotos();
+      } catch (error) {
+        updateStatus(error.message || "上传失败，请稍后重试。", true);
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    }
+
+    photoInput.addEventListener("change", (event) => {
+      syncCurrentFiles(event.target.files);
+    });
+
+    uploadBtn.addEventListener("click", uploadPhotos);
+    refreshBtn.addEventListener("click", fetchPhotos);
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("dragover");
+      });
+    });
+
+    dropZone.addEventListener("drop", (event) => {
+      const files = event.dataTransfer?.files;
+      if (files?.length) {
+        photoInput.files = files;
+        syncCurrentFiles(files);
+      }
+    });
+
+    fetchPhotos();
+  </script>
+</body>
+</html>
